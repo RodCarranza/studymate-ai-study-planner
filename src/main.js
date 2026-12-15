@@ -1,40 +1,11 @@
 
 import './style.css'
 
-// 1. Application data
-const defaultTasks = [
-  {
-    id: 1,
-    title: 'Complete Mathematics assignment',
-    subject: 'Mathematics',
-    dueDate: '2026-12-17',
-    priority: 'High',
-    completed: false
-  },
-  {
-    id: 2,
-    title: 'Review JavaScript modules',
-    subject: 'Programming',
-    dueDate: '2026-12-18',
-    priority: 'Medium',
-    completed: false
-  },
-  {
-    id: 3,
-    title: 'Prepare Biology notes',
-    subject: 'Biology',
-    dueDate: '2026-12-19',
-    priority: 'Low',
-    completed: true
-  }
-]
-
-// 2. Load and save application data
-let tasks = JSON.parse(localStorage.getItem('studymate-tasks')) || defaultTasks
-
-function saveTasks() {
-  localStorage.setItem('studymate-tasks', JSON.stringify(tasks))
-}
+import {
+  getAllTasks,
+  addTask,
+  completeTask
+} from './modules/tasks.js'
 
 // 3. Utility functions
 function formatDate(date) {
@@ -58,6 +29,7 @@ function escapeHTML(value) {
 
 // 4. Render tasks dynamically
 function renderTasks() {
+  const tasks = getAllTasks()
   const taskList = document.querySelector('#task-list')
 
   const pendingTasks = tasks.filter(task => !task.completed)
@@ -94,6 +66,7 @@ function renderTasks() {
 
 // 5. Render dashboard statistics
 function renderStats() {
+  const tasks = getAllTasks()
   const total = tasks.length
   const completed = tasks.filter(task => task.completed).length
   const pending = total - completed
@@ -355,21 +328,22 @@ document.querySelector('#add-task-btn').addEventListener('click', () => {
 
     const formData = new FormData(event.target)
 
-    const newTask = {
-      id: Date.now(),
-      title: formData.get('title').trim(),
-      subject: formData.get('subject').trim(),
-      dueDate: formData.get('dueDate'),
-      priority: formData.get('priority'),
-      completed: false
-    }
+    const title = formData.get('title').trim()
+    const subject = formData.get('subject').trim()
+    const dueDate = formData.get('dueDate')
+    const priority = formData.get('priority')
 
-    if (!newTask.title || !newTask.subject || !newTask.dueDate) {
+    if (!title || !subject || !dueDate) {
       return
     }
 
-    tasks = [...tasks, newTask]
-    saveTasks()
+    addTask({
+      title,
+      subject,
+      dueDate,
+      priority
+    })
+
     renderTasks()
     renderStats()
 
@@ -385,13 +359,8 @@ document.querySelector('#task-list').addEventListener('click', event => {
 
   const taskId = Number(button.dataset.complete)
 
-  tasks = tasks.map(task =>
-    task.id === taskId
-      ? { ...task, completed: true }
-      : task
-  )
+  completeTask(taskId)
 
-  saveTasks()
   renderTasks()
   renderStats()
 })
