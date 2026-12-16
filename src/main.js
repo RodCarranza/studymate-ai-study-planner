@@ -40,6 +40,31 @@ function escapeHTML(value) {
   })[character])
 }
 
+function getMonday(date) {
+  const monday = new Date(date)
+  const day = monday.getDay()
+
+  monday.setDate(monday.getDate() - (day === 0 ? 6 : day - 1))
+  monday.setHours(0, 0, 0, 0)
+
+  return monday
+}
+
+function toISODate(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function formatCalendarDate(date) {
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric'
+  })
+}
+
 
 // =====================================================
 // 2. CUSTOM APPLICATION DIALOG
@@ -94,7 +119,7 @@ function showAppDialog(title, message) {
 
 
 // =====================================================
-// 3. RENDER TASKS
+// 3. RENDER DASHBOARD TASKS
 // =====================================================
 
 function renderTasks() {
@@ -151,7 +176,7 @@ function renderTasks() {
 
 
 // =====================================================
-// RENDER ALL TASKS ON THE MY TASKS PAGE
+// 4. RENDER ALL TASKS ON THE MY TASKS PAGE
 // =====================================================
 
 let currentTaskFilter = 'all'
@@ -223,9 +248,8 @@ function renderAllTasks() {
 }
 
 
-
 // =====================================================
-// 4. RENDER DASHBOARD STATISTICS
+// 5. RENDER DASHBOARD STATISTICS
 // =====================================================
 
 function renderStats() {
@@ -248,7 +272,118 @@ function renderStats() {
 
 
 // =====================================================
-// 5. MAIN APPLICATION LAYOUT
+// 6. RENDER ACADEMIC PROGRESS
+// =====================================================
+
+function renderProgress() {
+  const tasks = getAllTasks()
+  const sessions = getAllSessions()
+
+  const totalTasks = tasks.length
+  const completedTasks = tasks.filter(task => task.completed).length
+  const pendingTasks = totalTasks - completedTasks
+
+  const completionPercentage = totalTasks
+    ? Math.round((completedTasks / totalTasks) * 100)
+    : 0
+
+  // Calculate total study time in minutes
+  const totalMinutes = sessions.reduce((total, session) => {
+    const [startHours, startMinutes] = session.startTime.split(':').map(Number)
+    const [endHours, endMinutes] = session.endTime.split(':').map(Number)
+
+    const start = startHours * 60 + startMinutes
+    const end = endHours * 60 + endMinutes
+
+    return total + Math.max(0, end - start)
+  }, 0)
+
+  const totalHours = Math.floor(totalMinutes / 60)
+  const remainingMinutes = totalMinutes % 60
+
+  // Group tasks by subject
+  const subjects = {}
+
+  tasks.forEach(task => {
+    const subject = task.subject.trim() || 'Other'
+
+    if (!subjects[subject]) {
+      subjects[subject] = {
+        total: 0,
+        completed: 0
+      }
+    }
+
+    subjects[subject].total++
+
+    if (task.completed) {
+      subjects[subject].completed++
+    }
+  })
+
+  const subjectEntries = Object.entries(subjects)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+
+  const subjectContainer = document.querySelector('#subject-progress-list')
+
+  if (subjectEntries.length === 0) {
+    subjectContainer.innerHTML = `
+      <div class="empty-state">
+        <span>📚</span>
+        <p>Add assignments to see your subject progress.</p>
+      </div>
+    `
+  } else {
+    subjectContainer.innerHTML = subjectEntries.map(([subject, data]) => {
+      const percentage = Math.round(
+        (data.completed / data.total) * 100
+      )
+
+      return `
+        <div class="progress-subject-row">
+
+          <div class="progress-subject-info">
+            <strong>${escapeHTML(subject)}</strong>
+            <span>${data.completed} of ${data.total} completed</span>
+          </div>
+
+          <div class="progress-subject-bar">
+            <div style="width: ${percentage}%"></div>
+          </div>
+
+          <span class="progress-subject-percentage">
+            ${percentage}%
+          </span>
+
+        </div>
+      `
+    }).join('')
+  }
+
+  // Update summary cards
+  document.querySelector('#progress-total-tasks').textContent = totalTasks
+  document.querySelector('#progress-completed-tasks').textContent = completedTasks
+  document.querySelector('#progress-pending-tasks').textContent = pendingTasks
+  document.querySelector('#progress-completion-rate').textContent =
+    `${completionPercentage}%`
+
+  document.querySelector('#progress-study-sessions').textContent =
+    sessions.length
+
+  document.querySelector('#progress-study-hours').textContent =
+    `${totalHours}h ${remainingMinutes}m`
+
+  // Update overall progress bar
+  document.querySelector('#progress-overall-bar').style.width =
+    `${completionPercentage}%`
+
+  document.querySelector('#progress-overall-label').textContent =
+    `${completionPercentage}% completed`
+}
+
+
+// =====================================================
+// 7. MAIN APPLICATION LAYOUT
 // =====================================================
 
 document.querySelector('#app').innerHTML = `
@@ -488,6 +623,8 @@ document.querySelector('#app').innerHTML = `
       </div>
 
 
+      <!-- MY TASKS VIEW -->
+
       <div id="tasks-view" class="page-view" hidden>
 
         <section class="welcome-section">
@@ -512,17 +649,9 @@ document.querySelector('#app').innerHTML = `
           </div>
 
           <div class="task-filters">
-            <button class="task-filter active" data-filter="all">
-              All
-            </button>
-
-            <button class="task-filter" data-filter="pending">
-              Pending
-            </button>
-
-            <button class="task-filter" data-filter="completed">
-              Completed
-            </button>
+            <button class="task-filter active" data-filter="all">All</button>
+            <button class="task-filter" data-filter="pending">Pending</button>
+            <button class="task-filter" data-filter="completed">Completed</button>
           </div>
 
           <div id="all-tasks-list"></div>
@@ -531,6 +660,128 @@ document.querySelector('#app').innerHTML = `
 
       </div>
 
+
+      <!-- PROGRESS VIEW -->
+
+      <div id="progress-view" class="page-view" hidden>
+
+        <section class="welcome-section">
+          <div>
+            <span class="welcome-tag">YOUR ACADEMIC PERFORMANCE</span>
+            <h1>My Progress 📊</h1>
+            <p>Track your achievements and see how far you've come.</p>
+          </div>
+        </section>
+
+
+        <section class="progress-summary-grid">
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Total assignments</span>
+              <span class="stat-icon purple">▤</span>
+            </div>
+            <h2 id="progress-total-tasks">0</h2>
+            <p>All your academic tasks</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Completed</span>
+              <span class="stat-icon green">✓</span>
+            </div>
+            <h2 id="progress-completed-tasks">0</h2>
+            <p>Successfully completed</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Pending</span>
+              <span class="stat-icon orange">◷</span>
+            </div>
+            <h2 id="progress-pending-tasks">0</h2>
+            <p>Still to be completed</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Completion rate</span>
+              <span class="stat-icon blue">↗</span>
+            </div>
+            <h2 id="progress-completion-rate">0%</h2>
+            <p>Your overall task progress</p>
+          </article>
+
+        </section>
+
+
+        <section class="panel progress-overview-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Overall completion</h2>
+              <p>Your completed assignments compared with all tasks.</p>
+            </div>
+          </div>
+
+          <div class="progress-overall-info">
+            <strong id="progress-overall-label">0% completed</strong>
+            <span>Academic progress</span>
+          </div>
+
+          <div class="progress-overall-track">
+            <div id="progress-overall-bar"></div>
+          </div>
+
+        </section>
+
+
+        <section class="progress-detail-grid">
+
+          <article class="panel">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Progress by subject</h2>
+                <p>See how many assignments you've completed in each subject.</p>
+              </div>
+            </div>
+
+            <div id="subject-progress-list"></div>
+
+          </article>
+
+
+          <article class="panel study-time-panel">
+
+            <div class="panel-heading">
+              <div>
+                <h2>Study activity</h2>
+                <p>Your scheduled study sessions.</p>
+              </div>
+            </div>
+
+            <div class="study-time-stat">
+              <span class="study-time-icon">📅</span>
+              <div>
+                <h3 id="progress-study-sessions">0</h3>
+                <p>Total study sessions</p>
+              </div>
+            </div>
+
+            <div class="study-time-stat">
+              <span class="study-time-icon">⏱️</span>
+              <div>
+                <h3 id="progress-study-hours">0h 0m</h3>
+                <p>Total scheduled study time</p>
+              </div>
+            </div>
+
+          </article>
+
+        </section>
+
+      </div>
 
 
       <div id="task-form-container"></div>
@@ -546,7 +797,7 @@ document.querySelector('#app').innerHTML = `
 
 
 // =====================================================
-// 6. DISPLAY CURRENT DATE
+// 8. DISPLAY CURRENT DATE
 // =====================================================
 
 document.querySelector('#today-date').textContent =
@@ -558,7 +809,7 @@ document.querySelector('#today-date').textContent =
 
 
 // =====================================================
-// 7. REUSABLE TASK FORM
+// 9. REUSABLE TASK FORM
 // =====================================================
 
 function openTaskForm(taskToEdit = null) {
@@ -651,6 +902,7 @@ function openTaskForm(taskToEdit = null) {
     renderTasks()
     renderStats()
     renderAllTasks()
+    renderProgress()
 
     container.innerHTML = ''
   })
@@ -661,8 +913,9 @@ document.querySelector('#add-task-btn').addEventListener('click', () => {
 })
 
 
+
 // =====================================================
-// 8. TASK DELETION CONFIRMATION
+// 10. TASK DELETION CONFIRMATION
 // =====================================================
 
 function showDeleteConfirmation(taskId) {
@@ -670,6 +923,7 @@ function showDeleteConfirmation(taskId) {
 
   if (!task) return
 
+  // Create the confirmation dialog
   const dialog = document.createElement('dialog')
   dialog.className = 'delete-dialog'
 
@@ -710,42 +964,64 @@ function showDeleteConfirmation(taskId) {
     </div>
   `
 
+  // Add dialog to the document
   document.body.appendChild(dialog)
-  dialog.showModal()
 
-  dialog.querySelector('[data-dialog-action="cancel"]').focus()
+  // Get dialog buttons
+  const cancelButton = dialog.querySelector(
+    '[data-dialog-action="cancel"]'
+  )
 
-  dialog.querySelector('[data-dialog-action="cancel"]')
-    .addEventListener('click', () => {
-      dialog.close()
-    })
+  const confirmButton = dialog.querySelector(
+    '[data-dialog-action="confirm"]'
+  )
 
-  dialog.querySelector('[data-dialog-action="confirm"]')
-    .addEventListener('click', event => {
-      event.currentTarget.disabled = true
+  // Close and remove dialog when finished
+  dialog.addEventListener('close', () => {
+    dialog.remove()
+  }, { once: true })
 
-      deleteTask(taskId)
-      renderTasks()
-      renderStats()
-      renderAllTasks()
+  // Cancel deletion
+  cancelButton.addEventListener('click', () => {
+    dialog.close()
+  })
 
-      dialog.close()
-    })
+  // Confirm deletion
+  confirmButton.addEventListener('click', () => {
+    // Prevent multiple clicks
+    confirmButton.disabled = true
+    cancelButton.disabled = true
 
+    // Delete task and update every relevant view
+    deleteTask(taskId)
+
+    renderTasks()
+    renderStats()
+    renderAllTasks()
+    renderProgress()
+
+    // Close confirmation dialog
+    dialog.close()
+  })
+
+  // Close dialog when clicking outside its content
   dialog.addEventListener('click', event => {
     if (event.target === dialog) {
       dialog.close()
     }
   })
 
-  dialog.addEventListener('close', () => {
-    dialog.remove()
-  }, { once: true })
+  // Display dialog
+  dialog.showModal()
+
+  // Focus Cancel button
+  cancelButton.focus()
 }
 
 
+
 // =====================================================
-// 9. TASK EVENT DELEGATION
+// 11. TASK EVENT DELEGATION
 // =====================================================
 
 document.querySelector('#task-list').addEventListener('click', event => {
@@ -761,6 +1037,7 @@ document.querySelector('#task-list').addEventListener('click', event => {
 
     renderTasks()
     renderStats()
+    renderProgress()
     return
   }
 
@@ -785,68 +1062,125 @@ document.querySelector('#task-list').addEventListener('click', event => {
 
 
 // =====================================================
-// 10. RENDER WEEKLY STUDY PLANNER
+// 12. RENDER WEEKLY STUDY PLANNER
 // =====================================================
+
+let currentPlannerWeek = getMonday(new Date())
 
 function renderWeeklyPlanner() {
   const planner = document.querySelector('#weekly-planner')
 
-  const sessions = [...getAllSessions()].sort((a, b) => {
-    return a.date.localeCompare(b.date) ||
-      a.startTime.localeCompare(b.startTime)
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(currentPlannerWeek)
+
+    date.setDate(date.getDate() + index)
+
+    return date
   })
 
-  if (sessions.length === 0) {
-    planner.innerHTML = `
-      <div class="empty-state">
-        <span>📅</span>
-        <p>No study sessions scheduled yet.</p>
-        <p>Add your first session to start planning.</p>
-      </div>
-    `
-    return
-  }
+  const sessions = getAllSessions()
 
-  planner.innerHTML = sessions.map(session => `
-    <div class="study-session">
+  const weekStart = weekDays[0]
+  const weekEnd = weekDays[6]
 
-      <div class="session-color purple-bg"></div>
+  const weekRange = `${formatCalendarDate(weekStart)} – ${formatCalendarDate(weekEnd)}, ${weekEnd.getFullYear()}`
 
-      <div class="session-info">
-        <h4>${escapeHTML(session.subject)}</h4>
-        <p>${escapeHTML(session.topic)}</p>
-        <small>
-          ${formatDate(session.date)}
-          · ${escapeHTML(session.startTime)}
-          – ${escapeHTML(session.endTime)}
-        </small>
-      </div>
+  const today = toISODate(new Date())
 
-      <div class="session-actions">
-        <button
-          type="button"
-          class="edit-session-btn"
-          data-edit-session="${session.id}"
-        >
-          Edit
-        </button>
+  planner.innerHTML = `
+    <div class="calendar-navigation">
 
-        <button
-          type="button"
-          class="delete-session-btn"
-          data-delete-session="${session.id}"
-        >
-          Delete
-        </button>
-      </div>
+      <button type="button" data-week-nav="previous" aria-label="Previous week">
+        ←
+      </button>
+
+      <h3>${weekRange}</h3>
+
+      <button type="button" data-week-nav="next" aria-label="Next week">
+        →
+      </button>
+
+      <button type="button" class="today-button" data-week-nav="today">
+        Today
+      </button>
 
     </div>
-  `).join('')
+
+    <div class="weekly-calendar">
+
+      ${weekDays.map(date => {
+        const dateString = toISODate(date)
+
+        const daySessions = sessions
+          .filter(session => session.date === dateString)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime))
+
+        const isToday = dateString === today
+
+        return `
+          <div class="calendar-day ${isToday ? 'current-day' : ''}">
+
+            <div class="calendar-day-header">
+              <span>
+                ${date.toLocaleDateString('en-US', {
+                  weekday: 'short'
+                })}
+              </span>
+
+              <strong>${date.getDate()}</strong>
+            </div>
+
+            <div class="calendar-day-sessions">
+
+              ${daySessions.length === 0
+                ? '<p class="no-sessions">No sessions</p>'
+                : daySessions.map((session, index) => `
+                    <div class="calendar-session session-color-${index % 3}">
+
+                      <strong>${escapeHTML(session.subject)}</strong>
+
+                      <p>${escapeHTML(session.topic)}</p>
+
+                      <small>
+                        ${escapeHTML(session.startTime)}
+                        – ${escapeHTML(session.endTime)}
+                      </small>
+
+                      <div class="calendar-session-actions">
+
+                        <button
+                          type="button"
+                          data-edit-session="${session.id}"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          data-delete-session="${session.id}"
+                        >
+                          Delete
+                        </button>
+
+                      </div>
+
+                    </div>
+                  `).join('')
+              }
+
+            </div>
+
+          </div>
+        `
+      }).join('')}
+
+    </div>
+  `
 }
 
 
 // =====================================================
-// 11. STUDY SESSION FORM
+// 13. STUDY SESSION FORM
 // =====================================================
 
 function openSessionForm(sessionToEdit = null) {
@@ -971,6 +1305,7 @@ function openSessionForm(sessionToEdit = null) {
       }
 
       renderWeeklyPlanner()
+      renderProgress()
       container.innerHTML = ''
     })
 }
@@ -984,11 +1319,36 @@ document.querySelector('#add-session-btn')
 
 
 // =====================================================
-// 12. STUDY SESSION EVENT DELEGATION
+// 14. STUDY SESSION EVENT DELEGATION
 // =====================================================
 
 document.querySelector('#weekly-planner')
   .addEventListener('click', event => {
+
+    const weekButton = event.target.closest('[data-week-nav]')
+
+    if (weekButton) {
+      const action = weekButton.dataset.weekNav
+
+      if (action === 'previous') {
+        currentPlannerWeek.setDate(
+          currentPlannerWeek.getDate() - 7
+        )
+      }
+
+      if (action === 'next') {
+        currentPlannerWeek.setDate(
+          currentPlannerWeek.getDate() + 7
+        )
+      }
+
+      if (action === 'today') {
+        currentPlannerWeek = getMonday(new Date())
+      }
+
+      renderWeeklyPlanner()
+      return
+    }
 
     const editButton = event.target.closest('[data-edit-session]')
     const deleteButton = event.target.closest('[data-delete-session]')
@@ -1023,7 +1383,7 @@ document.querySelector('#weekly-planner')
 
 
 // =====================================================
-// 13. STUDY SESSION DELETE CONFIRMATION
+// 15. STUDY SESSION DELETE CONFIRMATION
 // =====================================================
 
 function showSessionDeleteConfirmation(sessionId, subject) {
@@ -1082,6 +1442,7 @@ function showSessionDeleteConfirmation(sessionId, subject) {
 
       deleteSession(sessionId)
       renderWeeklyPlanner()
+      renderProgress()
 
       dialog.close()
     })
@@ -1098,14 +1459,14 @@ function showSessionDeleteConfirmation(sessionId, subject) {
 }
 
 
-
 // =====================================================
-// 14. SPA NAVIGATION
+// 16. SPA NAVIGATION
 // =====================================================
 
 const dashboardView = document.querySelector('#dashboard-view')
 const plannerView = document.querySelector('#planner-view')
 const tasksView = document.querySelector('#tasks-view')
+const progressView = document.querySelector('#progress-view')
 
 const navigationLinks = document.querySelectorAll('.nav-link')
 
@@ -1115,6 +1476,7 @@ function navigateToView() {
   dashboardView.hidden = true
   plannerView.hidden = true
   tasksView.hidden = true
+  progressView.hidden = true
 
   navigationLinks.forEach(link => {
     link.classList.remove('active')
@@ -1125,6 +1487,9 @@ function navigateToView() {
   } else if (currentView === '#tasks') {
     tasksView.hidden = false
     renderAllTasks()
+  } else if (currentView === '#progress') {
+    progressView.hidden = false
+    renderProgress()
   } else {
     dashboardView.hidden = false
   }
@@ -1147,15 +1512,15 @@ function navigateToView() {
     '#progress': 'Progress'
   }
 
-  breadcrumb.textContent = `Workspace / ${pageNames[currentView] || 'Dashboard'}`
+  breadcrumb.textContent =
+    `Workspace / ${pageNames[currentView] || 'Dashboard'}`
 }
 
 window.addEventListener('hashchange', navigateToView)
 
 
-
 // =====================================================
-// 15. MY TASKS PAGE INTERACTIONS
+// 17. MY TASKS PAGE INTERACTIONS
 // =====================================================
 
 // Filter buttons
@@ -1188,7 +1553,6 @@ document.querySelector('#all-tasks-list').addEventListener('click', event => {
 
   if (completeButton) {
     const taskId = Number(completeButton.dataset.complete)
-
     const task = getAllTasks().find(task => task.id === taskId)
 
     if (task) {
@@ -1201,18 +1565,20 @@ document.querySelector('#all-tasks-list').addEventListener('click', event => {
       renderAllTasks()
       renderTasks()
       renderStats()
+      renderProgress()
     }
+
+    return
   }
 
   if (deleteButton) {
     const taskId = Number(deleteButton.dataset.delete)
-
     showDeleteConfirmation(taskId)
+    return
   }
 
   if (editButton) {
     const taskId = Number(editButton.dataset.edit)
-
     const task = getAllTasks().find(task => task.id === taskId)
 
     if (task) {
@@ -1223,12 +1589,13 @@ document.querySelector('#all-tasks-list').addEventListener('click', event => {
 
 
 // =====================================================
-// 16. INITIALIZE APPLICATION
+// 18. INITIALIZE APPLICATION
 // =====================================================
 
 renderTasks()
 renderStats()
 renderWeeklyPlanner()
+renderProgress()
 navigateToView()
 
 console.log('StudyMate AI dashboard initialized successfully!')
