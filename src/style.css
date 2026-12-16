@@ -890,3 +890,103 @@ footer {
     padding: 26px 20px;
   }
 }
+
+
+/* =====================================================
+   13. MY TASKS PAGE
+===================================================== */
+
+/* Task filter buttons */
+
+.task-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #f0f1f5;
+}
+
+.task-filter {
+  border: 1px solid #e8e8f0;
+  background: white;
+  color: #858a9d;
+  padding: 9px 17px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.task-filter:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: #f8f7ff;
+}
+
+.task-filter.active {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: white;
+  box-shadow: 0 4px 10px #7562dc25;
+}
+
+/* Completed tasks */
+
+.completed-task .task-info h4 {
+  color: #a0a4b3;
+  text-decoration: line-through;
+}
+
+.completed-task .task-check {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Task action buttons */
+
+.edit-task-btn {
+  border: 1px solid #e8e8f0;
+  background: white;
+  color: #777d91;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.edit-task-btn:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: #f8f7ff;
+}
+
+/* Responsive filters and task items */
+
+@media (max-width: 600px) {
+  .task-filters {
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .task-filter {
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+
+  .task-item {
+    flex-wrap: wrap;
+  }
+
+  .task-info {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .priority {
+    margin-left: 30px;
+  }
+}

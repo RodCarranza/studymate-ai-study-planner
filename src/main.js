@@ -151,6 +151,80 @@ function renderTasks() {
 
 
 // =====================================================
+// RENDER ALL TASKS ON THE MY TASKS PAGE
+// =====================================================
+
+let currentTaskFilter = 'all'
+
+function renderAllTasks() {
+  const tasks = getAllTasks()
+  const taskList = document.querySelector('#all-tasks-list')
+
+  if (!taskList) return
+
+  const filteredTasks = tasks.filter(task => {
+    if (currentTaskFilter === 'pending') {
+      return !task.completed
+    }
+
+    if (currentTaskFilter === 'completed') {
+      return task.completed
+    }
+
+    return true
+  })
+
+  if (filteredTasks.length === 0) {
+    taskList.innerHTML = `
+      <div class="empty-state">
+        <span>📚</span>
+        <p>No tasks found in this category.</p>
+      </div>
+    `
+    return
+  }
+
+  taskList.innerHTML = filteredTasks.map(task => `
+    <div class="task-item ${task.completed ? 'completed-task' : ''}">
+      <button
+        class="task-check ${task.completed ? 'checked' : ''}"
+        data-complete="${task.id}"
+        aria-label="Toggle completion for ${escapeHTML(task.title)}"
+      >
+        ${task.completed ? '✓' : ''}
+      </button>
+
+      <div class="task-info">
+        <h4>${escapeHTML(task.title)}</h4>
+        <p>${escapeHTML(task.subject)} · ${formatDate(task.dueDate)}</p>
+      </div>
+
+      <span class="priority ${task.priority.toLowerCase()}">
+        ${escapeHTML(task.priority)}
+      </span>
+
+      <button
+        class="delete-task-btn"
+        data-delete="${task.id}"
+        aria-label="Delete ${escapeHTML(task.title)}"
+      >
+        Delete
+      </button>
+
+      <button
+        class="edit-task-btn"
+        data-edit="${task.id}"
+        aria-label="Edit ${escapeHTML(task.title)}"
+      >
+        Edit
+      </button>
+    </div>
+  `).join('')
+}
+
+
+
+// =====================================================
 // 4. RENDER DASHBOARD STATISTICS
 // =====================================================
 
@@ -414,6 +488,51 @@ document.querySelector('#app').innerHTML = `
       </div>
 
 
+      <div id="tasks-view" class="page-view" hidden>
+
+        <section class="welcome-section">
+          <div>
+            <span class="welcome-tag">YOUR ASSIGNMENTS</span>
+            <h1>My Tasks 📝</h1>
+            <p>Manage your assignments and keep track of your deadlines.</p>
+          </div>
+
+          <button class="primary-button" id="add-task-page-btn">
+            + Add new task
+          </button>
+        </section>
+
+        <section class="panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>All assignments</h2>
+              <p>View and organize all your academic responsibilities.</p>
+            </div>
+          </div>
+
+          <div class="task-filters">
+            <button class="task-filter active" data-filter="all">
+              All
+            </button>
+
+            <button class="task-filter" data-filter="pending">
+              Pending
+            </button>
+
+            <button class="task-filter" data-filter="completed">
+              Completed
+            </button>
+          </div>
+
+          <div id="all-tasks-list"></div>
+
+        </section>
+
+      </div>
+
+
+
       <div id="task-form-container"></div>
 
       <footer>
@@ -531,6 +650,7 @@ function openTaskForm(taskToEdit = null) {
 
     renderTasks()
     renderStats()
+    renderAllTasks()
 
     container.innerHTML = ''
   })
@@ -605,9 +725,9 @@ function showDeleteConfirmation(taskId) {
       event.currentTarget.disabled = true
 
       deleteTask(taskId)
-
       renderTasks()
       renderStats()
+      renderAllTasks()
 
       dialog.close()
     })
@@ -978,12 +1098,14 @@ function showSessionDeleteConfirmation(sessionId, subject) {
 }
 
 
+
 // =====================================================
 // 14. SPA NAVIGATION
 // =====================================================
 
 const dashboardView = document.querySelector('#dashboard-view')
 const plannerView = document.querySelector('#planner-view')
+const tasksView = document.querySelector('#tasks-view')
 
 const navigationLinks = document.querySelectorAll('.nav-link')
 
@@ -992,6 +1114,7 @@ function navigateToView() {
 
   dashboardView.hidden = true
   plannerView.hidden = true
+  tasksView.hidden = true
 
   navigationLinks.forEach(link => {
     link.classList.remove('active')
@@ -999,6 +1122,9 @@ function navigateToView() {
 
   if (currentView === '#planner') {
     plannerView.hidden = false
+  } else if (currentView === '#tasks') {
+    tasksView.hidden = false
+    renderAllTasks()
   } else {
     dashboardView.hidden = false
   }
@@ -1013,16 +1139,91 @@ function navigateToView() {
 
   const breadcrumb = document.querySelector('#breadcrumb')
 
-  breadcrumb.textContent = currentView === '#planner'
-    ? 'Workspace / Study Planner'
-    : 'Workspace / Dashboard'
+  const pageNames = {
+    '#dashboard': 'Dashboard',
+    '#tasks': 'My Tasks',
+    '#planner': 'Study Planner',
+    '#assistant': 'AI Assistant',
+    '#progress': 'Progress'
+  }
+
+  breadcrumb.textContent = `Workspace / ${pageNames[currentView] || 'Dashboard'}`
 }
 
 window.addEventListener('hashchange', navigateToView)
 
 
+
 // =====================================================
-// 15. INITIALIZE APPLICATION
+// 15. MY TASKS PAGE INTERACTIONS
+// =====================================================
+
+// Filter buttons
+document.querySelector('.task-filters').addEventListener('click', event => {
+  const filterButton = event.target.closest('[data-filter]')
+
+  if (!filterButton) return
+
+  currentTaskFilter = filterButton.dataset.filter
+
+  document.querySelectorAll('.task-filter').forEach(button => {
+    button.classList.remove('active')
+  })
+
+  filterButton.classList.add('active')
+
+  renderAllTasks()
+})
+
+// Open the existing task form
+document.querySelector('#add-task-page-btn').addEventListener('click', () => {
+  openTaskForm()
+})
+
+// Handle task actions on the My Tasks page
+document.querySelector('#all-tasks-list').addEventListener('click', event => {
+  const completeButton = event.target.closest('[data-complete]')
+  const deleteButton = event.target.closest('[data-delete]')
+  const editButton = event.target.closest('[data-edit]')
+
+  if (completeButton) {
+    const taskId = Number(completeButton.dataset.complete)
+
+    const task = getAllTasks().find(task => task.id === taskId)
+
+    if (task) {
+      if (task.completed) {
+        updateTask(taskId, { completed: false })
+      } else {
+        completeTask(taskId)
+      }
+
+      renderAllTasks()
+      renderTasks()
+      renderStats()
+    }
+  }
+
+  if (deleteButton) {
+    const taskId = Number(deleteButton.dataset.delete)
+
+    showDeleteConfirmation(taskId)
+  }
+
+  if (editButton) {
+    const taskId = Number(editButton.dataset.edit)
+
+    const task = getAllTasks().find(task => task.id === taskId)
+
+    if (task) {
+      openTaskForm(task)
+    }
+  }
+})
+
+
+// =====================================================
+// 16. INITIALIZE APPLICATION
 // =====================================================
 
 renderTasks()
