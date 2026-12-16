@@ -756,3 +756,137 @@ footer {
     font-size: 13px;
   }
 }
+
+
+.delete-task-btn {
+  border: none;
+  background: #fff0f0;
+  color: #dc4545;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.delete-task-btn:hover {
+  background: #ffdddd;
+}
+
+
+/* Delete confirmation modal */
+
+.delete-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 32px));
+  border: none;
+  border-radius: 20px;
+  padding: 0;
+  background: #ffffff;
+  color: #25243a;
+  box-shadow: 0 25px 80px rgba(25, 20, 50, 0.22);
+  overflow: hidden;
+}
+
+.delete-dialog[open] {
+  animation: modal-appear 0.22s ease-out;
+}
+
+.delete-dialog::backdrop {
+  background: rgba(25, 20, 45, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.delete-dialog-content {
+  padding: 32px;
+  text-align: center;
+}
+
+.delete-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #fff0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.delete-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.delete-dialog p {
+  color: #77758a;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 28px;
+  overflow-wrap: anywhere;
+}
+
+.delete-dialog p strong {
+  color: #343247;
+}
+
+.delete-dialog-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.delete-dialog-actions button {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cancel-delete-btn {
+  background: #f1f0f7;
+  color: #55536b;
+}
+
+.cancel-delete-btn:hover {
+  background: #e7e5f0;
+}
+
+.confirm-delete-btn {
+  background: #e64c5b;
+  color: #ffffff;
+}
+
+.confirm-delete-btn:hover {
+  background: #cf3545;
+  transform: translateY(-1px);
+}
+
+@keyframes modal-appear {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .delete-dialog-content {
+    padding: 26px 20px;
+  }
+}
