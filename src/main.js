@@ -559,9 +559,9 @@ document.querySelector('#app').innerHTML = `
               <h2>Meet your AI Study Assistant</h2>
               <p>Get personalized study plans, learning tips and academic support.</p>
             </div>
-            <button class="secondary-button"> <a href="#assistant">
+            <a href="#assistant" class="secondary-button">
               AI Assistant
-            </button>
+            </a>
           </div>
         </section>
 

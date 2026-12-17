@@ -676,11 +676,11 @@ footer {
     margin-bottom: 40px;
   }
 
-  .brand > div:last-child,
-  .nav-label,
-  .nav-link:not(.active) {
-    font-size: 0;
-  }
+.brand > div:last-child,
+.nav-label,
+.nav-link {
+  font-size: 0;
+}
 
   .brand > div:last-child,
   .upgrade-card,
@@ -693,6 +693,7 @@ footer {
   }
 
   .nav-link {
+    font-size: 0 !important;
     width: 48px;
     height: 48px;
     padding: 0;
@@ -700,8 +701,9 @@ footer {
   }
 
   .nav-link span {
-    font-size: 21px;
+    font-size: 21px !important;
   }
+
 
   .profile {
     justify-content: center;
