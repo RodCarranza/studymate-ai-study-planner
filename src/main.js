@@ -1,5 +1,6 @@
-
 import './style.css'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 
 import {
   getAllTasks,
@@ -427,7 +428,7 @@ document.querySelector('#app').innerHTML = `
         <div class="upgrade-card">
           <div class="upgrade-icon">✦</div>
           <h3>Study smarter with AI</h3>
-          <p>Your personal learning companion is coming soon.</p>
+          <p>Your personal learning companion is here!.</p>
         </div>
 
         <div class="profile">
@@ -533,43 +534,20 @@ document.querySelector('#app').innerHTML = `
           </article>
 
 
-          <article class="panel schedule-panel">
-            <div class="panel-heading">
-              <div>
-                <h2>Today's focus</h2>
-                <p>Your daily study priorities.</p>
-              </div>
-              <span class="calendar-icon">▦</span>
-            </div>
+          
+<article class="panel schedule-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Today's focus</h2>
+      <p>Your daily study priorities.</p>
+    </div>
+    <span class="calendar-icon">▦</span>
+  </div>
 
-            <div class="study-session">
-              <div class="session-color purple-bg"></div>
-              <div>
-                <h4>Mathematics</h4>
-                <p>Practice exercises</p>
-                <small>09:00 AM – 10:00 AM</small>
-              </div>
-            </div>
+  <div id="today-sessions"></div>
 
-            <div class="study-session">
-              <div class="session-color blue-bg"></div>
-              <div>
-                <h4>Programming</h4>
-                <p>JavaScript practice</p>
-                <small>11:00 AM – 12:00 PM</small>
-              </div>
-            </div>
+</article>
 
-            <div class="study-session">
-              <div class="session-color orange-bg"></div>
-              <div>
-                <h4>Biology</h4>
-                <p>Review class notes</p>
-                <small>02:00 PM – 03:00 PM</small>
-              </div>
-            </div>
-
-          </article>
 
         </section>
 
@@ -578,12 +556,11 @@ document.querySelector('#app').innerHTML = `
           <div class="ai-banner">
             <div class="ai-symbol">✧</div>
             <div>
-              <span>COMING SOON</span>
               <h2>Meet your AI Study Assistant</h2>
               <p>Get personalized study plans, learning tips and academic support.</p>
             </div>
-            <button class="secondary-button" disabled>
-              Coming soon
+            <button class="secondary-button"> <a href="#assistant">
+              AI Assistant
             </button>
           </div>
         </section>
@@ -782,6 +759,72 @@ document.querySelector('#app').innerHTML = `
         </section>
 
       </div>
+
+      <!-- AI ASSISTANT VIEW -->
+
+<div id="assistant-view" class="page-view" hidden>
+
+  <section class="welcome-section">
+    <div>
+      <span class="welcome-tag">YOUR PERSONAL LEARNING COMPANION</span>
+      <h1>AI Study Assistant ✨</h1>
+      <p>Ask questions, understand difficult topics, and improve your learning.</p>
+    </div>
+  </section>
+
+  <section class="panel assistant-panel">
+
+    <div class="panel-heading assistant-heading">
+      <div>
+        <h2>Chat with StudyMate AI</h2>
+        <p>Your academic assistant is ready to help.</p>
+      </div>
+
+      <div class="assistant-status">
+        <span class="assistant-status-dot"></span>
+        Online
+      </div>
+    </div>
+
+    <div id="assistant-chat-messages" class="assistant-chat-messages">
+
+      <div class="assistant-welcome-message">
+        <div class="assistant-welcome-icon">✧</div>
+        <h3>Hello! How can I help you today?</h3>
+        <p>
+          Ask me to explain a concept, solve a learning problem,
+          or suggest a study strategy.
+        </p>
+      </div>
+
+    </div>
+
+    <form id="assistant-chat-form" class="assistant-chat-form">
+
+      <label for="assistant-message" class="sr-only">
+        Your message
+      </label>
+
+      <textarea
+        id="assistant-message"
+        placeholder="Ask StudyMate AI anything..."
+        maxlength="5000"
+        required
+      ></textarea>
+
+      <button type="submit" id="assistant-send-btn" class="primary-button">
+        Send
+      </button>
+
+    </form>
+
+    <p class="assistant-disclaimer">
+      StudyMate AI can make mistakes. Always verify important academic information.
+    </p>
+
+  </section>
+
+</div>
 
 
       <div id="task-form-container"></div>
@@ -1178,6 +1221,45 @@ function renderWeeklyPlanner() {
   `
 }
 
+// =====================================================
+// RENDER TODAY'S STUDY SESSIONS
+// =====================================================
+
+function renderTodaySessions() {
+  const container = document.querySelector('#today-sessions')
+
+  if (!container) return
+
+  const today = toISODate(new Date())
+
+  const todaySessions = getAllSessions()
+    .filter(session => session.date === today)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+
+  if (todaySessions.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <p>No study sessions scheduled for today.</p>
+      </div>
+    `
+    return
+  }
+
+  container.innerHTML = todaySessions.map((session, index) => `
+    <div class="today-session-item">
+      <div class="session-color session-color-${index % 3}"></div>
+
+      <div>
+        <h4>${escapeHTML(session.subject)}</h4>
+        <p>${escapeHTML(session.topic)}</p>
+        <small>
+          ${escapeHTML(session.startTime)} – ${escapeHTML(session.endTime)}
+        </small>
+      </div>
+    </div>
+  `).join('')
+}
+
 
 // =====================================================
 // 13. STUDY SESSION FORM
@@ -1305,6 +1387,7 @@ function openSessionForm(sessionToEdit = null) {
       }
 
       renderWeeklyPlanner()
+      renderTodaySessions()
       renderProgress()
       container.innerHTML = ''
     })
@@ -1442,6 +1525,7 @@ function showSessionDeleteConfirmation(sessionId, subject) {
 
       deleteSession(sessionId)
       renderWeeklyPlanner()
+      renderTodaySessions()
       renderProgress()
 
       dialog.close()
@@ -1467,6 +1551,7 @@ const dashboardView = document.querySelector('#dashboard-view')
 const plannerView = document.querySelector('#planner-view')
 const tasksView = document.querySelector('#tasks-view')
 const progressView = document.querySelector('#progress-view')
+const assistantView = document.querySelector('#assistant-view')
 
 const navigationLinks = document.querySelectorAll('.nav-link')
 
@@ -1477,6 +1562,7 @@ function navigateToView() {
   plannerView.hidden = true
   tasksView.hidden = true
   progressView.hidden = true
+  assistantView.hidden = true
 
   navigationLinks.forEach(link => {
     link.classList.remove('active')
@@ -1490,7 +1576,12 @@ function navigateToView() {
   } else if (currentView === '#progress') {
     progressView.hidden = false
     renderProgress()
-  } else {
+
+  } else if (currentView === '#assistant') {
+  assistantView.hidden = false
+  document.querySelector('#assistant-message').focus()
+  
+  }else {
     dashboardView.hidden = false
   }
 
@@ -1587,14 +1678,212 @@ document.querySelector('#all-tasks-list').addEventListener('click', event => {
   }
 })
 
+// =====================================================
+// 18. AI ASSISTANT CHAT
+// =====================================================
+
+const assistantChatForm = document.querySelector('#assistant-chat-form')
+const assistantMessageInput = document.querySelector('#assistant-message')
+const assistantSendButton = document.querySelector('#assistant-send-btn')
+const assistantChatMessages = document.querySelector('#assistant-chat-messages')
+
+// Store recent conversation messages in memory
+let assistantConversation = []
+
+// Create and display a chat message
+function addAssistantMessage(message, sender, extraClass = '') {
+  const messageElement = document.createElement('div')
+
+  messageElement.className = `
+    assistant-message
+    assistant-message-${sender}
+    ${extraClass}
+  `.trim()
+
+  const label = document.createElement('strong')
+  label.className = 'assistant-message-label'
+  label.textContent = sender === 'user' ? 'You' : 'StudyMate AI'
+
+  const text = document.createElement('div')
+  text.className = 'assistant-message-text'
+
+  // Format AI responses as Markdown and sanitize the HTML
+  if (sender === 'assistant' && !extraClass.includes('loading')) {
+    const formattedHTML = marked.parse(message)
+    text.innerHTML = DOMPurify.sanitize(formattedHTML)
+  } else {
+    text.textContent = message
+  }
+
+  messageElement.appendChild(label)
+  messageElement.appendChild(text)
+
+  assistantChatMessages.appendChild(messageElement)
+
+  assistantChatMessages.scrollTop = assistantChatMessages.scrollHeight
+
+  return messageElement
+}
+
+// Handle submitted messages
+assistantChatForm.addEventListener('submit', async event => {
+  event.preventDefault()
+
+  const userMessage = assistantMessageInput.value.trim()
+
+  if (!userMessage) return
+
+  // Prevent multiple submissions
+  if (assistantSendButton.disabled) return
+
+  // Remove the welcome message when the conversation starts
+  const welcomeMessage = assistantChatMessages.querySelector(
+    '.assistant-welcome-message'
+  )
+
+  if (welcomeMessage) {
+    welcomeMessage.remove()
+  }
+
+  // Display the user's message
+  addAssistantMessage(userMessage, 'user')
+
+  // Save the user's message
+  assistantConversation.push({
+    role: 'user',
+    content: userMessage
+  })
+
+  assistantMessageInput.value = ''
+
+  assistantSendButton.disabled = true
+  assistantMessageInput.disabled = true
+  assistantSendButton.textContent = 'Thinking...'
+
+  // Display a temporary loading message
+  const loadingMessage = addAssistantMessage(
+    'StudyMate AI is preparing your answer...',
+    'assistant',
+    'assistant-message-loading'
+  )
+
+  try {
+
+
+    // Keep the most recent messages while respecting
+    // the backend's 5000-character limit.
+    const recentMessages = assistantConversation.slice(-10)
+
+    let recentConversation = ''
+    let contextualPrompt = ''
+
+    do {
+      recentConversation = recentMessages
+        .map(message => `${message.role}: ${message.content}`)
+        .join('\n\n')
+
+      contextualPrompt = `
+You are StudyMate AI, a friendly and knowledgeable academic assistant.
+
+Help students understand academic subjects, explain difficult concepts,
+solve learning problems step by step, and provide useful study advice.
+
+Keep your explanations clear, organized, and educational.
+Encourage students to understand concepts rather than simply memorize answers.
+
+Here is the recent conversation:
+
+${recentConversation}
+
+Respond to the latest user message while considering the conversation history.
+`
+
+      if (contextualPrompt.length <= 4500) break
+
+      // Remove the oldest message and preserve recent context.
+      recentMessages.shift()
+
+    } while (recentMessages.length > 1)
+
+    // Prevent oversized requests.
+    if (contextualPrompt.length > 5000) {
+      throw new Error('Your message is too long. Please shorten it and try again.')
+    }
+
+
+    // Send the message to the backend
+    const response = await fetch('http://localhost:3001/api/chat', {
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify({
+        message: contextualPrompt
+      })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.error || 'The assistant could not process your request.'
+      )
+    }
+
+    if (!data.reply) {
+      throw new Error('The assistant returned an empty response.')
+    }
+
+    // Remove the loading message
+    loadingMessage.remove()
+
+    // Display the AI response
+    addAssistantMessage(data.reply, 'assistant')
+
+    // Save the AI response to conversation history
+    assistantConversation.push({
+      role: 'assistant',
+      content: data.reply
+    })
+
+  } catch (error) {
+
+    console.error('AI Assistant error:', error)
+
+    // Remove the loading message
+    loadingMessage.remove()
+
+    // Remove the failed user message from conversation history
+    assistantConversation.pop()
+
+    addAssistantMessage(
+      'Sorry, something went wrong while contacting StudyMate AI. Please check that the backend server is running and try again.',
+      'assistant',
+      'assistant-message-error'
+    )
+
+  } finally {
+
+    // Restore the chat controls
+    assistantSendButton.disabled = false
+    assistantMessageInput.disabled = false
+    assistantSendButton.textContent = 'Send'
+
+    assistantMessageInput.focus()
+  }
+})
+
 
 // =====================================================
-// 18. INITIALIZE APPLICATION
+// 19. INITIALIZE APPLICATION
 // =====================================================
 
 renderTasks()
 renderStats()
 renderWeeklyPlanner()
+renderTodaySessions()
 renderProgress()
 navigateToView()
 
