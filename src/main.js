@@ -1686,6 +1686,7 @@ const assistantChatForm = document.querySelector('#assistant-chat-form')
 const assistantMessageInput = document.querySelector('#assistant-message')
 const assistantSendButton = document.querySelector('#assistant-send-btn')
 const assistantChatMessages = document.querySelector('#assistant-chat-messages')
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
 // Store recent conversation messages in memory
 let assistantConversation = []
@@ -1812,69 +1813,68 @@ Respond to the latest user message while considering the conversation history.
 
 
     // Send the message to the backend
-    const response = await fetch('http://localhost:3001/api/chat', {
-      method: 'POST',
+const response = await fetch(`${API_BASE_URL}/api/chat`, {
+  method: 'POST',
 
-      headers: {
-        'Content-Type': 'application/json'
-      },
+  headers: {
+    'Content-Type': 'application/json'
+  },
 
-      body: JSON.stringify({
-        message: contextualPrompt
-      })
-    })
-
-    const data = await response.json()
-
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || 'The assistant could not process your request.'
-      )
-    }
-
-    if (!data.reply) {
-      throw new Error('The assistant returned an empty response.')
-    }
-
-    // Remove the loading message
-    loadingMessage.remove()
-
-    // Display the AI response
-    addAssistantMessage(data.reply, 'assistant')
-
-    // Save the AI response to conversation history
-    assistantConversation.push({
-      role: 'assistant',
-      content: data.reply
-    })
-
-  } catch (error) {
-
-    console.error('AI Assistant error:', error)
-
-    // Remove the loading message
-    loadingMessage.remove()
-
-    // Remove the failed user message from conversation history
-    assistantConversation.pop()
-
-    addAssistantMessage(
-      'Sorry, something went wrong while contacting StudyMate AI. Please check that the backend server is running and try again.',
-      'assistant',
-      'assistant-message-error'
-    )
-
-  } finally {
-
-    // Restore the chat controls
-    assistantSendButton.disabled = false
-    assistantMessageInput.disabled = false
-    assistantSendButton.textContent = 'Send'
-
-    assistantMessageInput.focus()
-  }
+  body: JSON.stringify({
+    message: contextualPrompt
+  })
 })
 
+const data = await response.json()
+
+if (!response.ok || !data.success) {
+  throw new Error(
+    data.error || 'The assistant could not process your request.'
+  )
+}
+
+if (!data.reply) {
+  throw new Error('The assistant returned an empty response.')
+}
+
+// Remove the loading message
+loadingMessage.remove()
+
+// Display the AI response
+addAssistantMessage(data.reply, 'assistant')
+
+// Save the AI response to conversation history
+assistantConversation.push({
+  role: 'assistant',
+  content: data.reply
+})
+
+} catch (error) {
+
+  console.error('AI Assistant error:', error)
+
+  // Remove the loading message
+  loadingMessage.remove()
+
+  // Remove the failed user message from conversation history
+  assistantConversation.pop()
+
+  addAssistantMessage(
+    'Sorry, something went wrong while contacting StudyMate AI. Please check that the backend server is running and try again.',
+    'assistant',
+    'assistant-message-error'
+  )
+
+} finally {
+
+  // Restore the chat controls
+  assistantSendButton.disabled = false
+  assistantMessageInput.disabled = false
+  assistantSendButton.textContent = 'Send'
+
+  assistantMessageInput.focus()
+}
+})
 
 // =====================================================
 // 19. INITIALIZE APPLICATION

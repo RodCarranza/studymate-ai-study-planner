@@ -3,19 +3,21 @@ import express from 'express'
 import cors from 'cors'
 import { GoogleGenAI } from '@google/genai'
 
+
 // =====================================================
 // 1. SERVER CONFIGURATION
 // =====================================================
 
 const app = express()
-const PORT = 3001
+const PORT = process.env.PORT || 3001
+
 
 // =====================================================
 // 2. GEMINI API CONFIGURATION
 // =====================================================
 
 if (!process.env.GEMINI_API_KEY) {
-  console.error('Missing GEMINI_API_KEY in .env file')
+  console.error('Missing GEMINI_API_KEY environment variable')
   process.exit(1)
 }
 
@@ -23,20 +25,25 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY
 })
 
+
 // =====================================================
 // 3. MIDDLEWARE
 // =====================================================
 
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  process.env.FRONTEND_URL
+].filter(Boolean)
+
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:4173',
-    'http://127.0.0.1:4173'
-  ]
+  origin: allowedOrigins
 }))
 
 app.use(express.json({ limit: '20kb' }))
+
 
 // =====================================================
 // 4. SERVER HEALTH CHECK
@@ -48,6 +55,7 @@ app.get('/api/health', (req, res) => {
     message: 'StudyMate AI backend is running!'
   })
 })
+
 
 // =====================================================
 // 5. GEMINI AI CHAT ENDPOINT
@@ -104,10 +112,11 @@ app.post('/api/chat', async (req, res) => {
   }
 })
 
+
 // =====================================================
 // 6. START SERVER
 // =====================================================
 
-app.listen(PORT, () => {
-  console.log(`StudyMate AI backend running at http://localhost:${PORT}`)
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`StudyMate AI backend is running on port ${PORT}`)
 })
